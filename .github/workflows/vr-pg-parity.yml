@@ -1,0 +1,44 @@
+name: vr-pg-parity
+on:
+  push:
+    branches: [vr-pg-check]
+jobs:
+  docker-postgres-16-alpine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      pg:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dub-a-lot/world-of-claudecraft
+          ref: 533b088a6172a0ca6fd665112af5ab58dc0fba12
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run tests/character_search_pg_integration.test.ts tests/db_search.test.ts
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+  viberaven-pg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dub-a-lot/world-of-claudecraft
+          ref: 533b088a6172a0ca6fd665112af5ab58dc0fba12
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: pnpm install --frozen-lockfile
+      - run: npx -y @viberaven/pg@0.1.0 -- sh -c 'TEST_DATABASE_URL=$DATABASE_URL pnpm exec vitest run tests/character_search_pg_integration.test.ts tests/db_search.test.ts'
